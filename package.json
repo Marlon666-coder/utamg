@@ -1,0 +1,22 @@
+{
+  "name": "metha-billing",
+  "version": "0.1.0",
+  "description": "CV. METHA - Sistem Manajemen Penagihan. Fondasi keuangan: faktur, pembayaran, alokasi, piutang.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "argon2": "^0.41.1"
+  }
+}
