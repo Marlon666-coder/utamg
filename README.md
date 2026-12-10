@@ -4,10 +4,11 @@ Fondasi keuangan untuk aplikasi penagihan CV. METHA, dibangun sesuai
 **Spesifikasi Kebutuhan Aplikasi** (21 menu, 27 tabel).
 
 Sudah dikerjakan: **Tahap 1, 2, dan 6 (bagian 20 spesifikasi)** — fondasi
-database, sistem hak akses + kata sandi Argon2id, serta layanan faktur dengan
-penomoran transaksional anti-ganda. Bagian paling kritis dan paling mudah salah.
-Semua logika **sudah terbukti benar lewat 47 unit test** yang mereplikasi angka
-contoh di dokumen dan membuktikan jaminan konkurensi.
+database, sistem hak akses + kata sandi Argon2id, layanan faktur dengan
+penomoran transaksional anti-ganda, dan **lapisan HTTP/API dengan login,
+sesi, CSRF, serta guard hak akses**. Bagian paling kritis dan paling mudah
+salah. Semua logika **sudah terbukti benar lewat 57 test** yang mereplikasi
+angka contoh dokumen, membuktikan jaminan konkurensi, dan menguji API end-to-end.
 
 ## Mengapa Node.js + TypeScript (bukan PHP/Laravel)?
 
@@ -54,7 +55,15 @@ src/data/                Lapisan data (port + implementasi)
 src/services/            Orkestrasi antara domain dan data
   numbering-service.ts   Penomoran dokumen transaksional
   invoice-service.ts     Siklus hidup faktur: draf -> terbit -> batal
+  auth-service.ts        Autentikasi (Argon2id) + otorisasi (RBAC)
   __tests__/             Test layanan: RBAC, password, konkurensi penomoran
+
+src/http/                Lapisan HTTP (Express)
+  app.ts                 Rute API: login, logout, /me, draf & terbit faktur
+  security.ts            Cookie bertanda tangan, CSRF, header keamanan
+  __tests__/             Test API end-to-end (login, CSRF, RBAC)
+
+src/server.ts            Titik masuk produksi (merangkai PostgreSQL)
 
 db/
   schema.sql             27 tabel PostgreSQL (bagian 18), uang = NUMERIC
@@ -62,8 +71,30 @@ db/
   validate_schema.py     Validasi struktur skema & seed
 ```
 
-Total: **47 unit test lulus**, termasuk uji 50 penerbitan faktur bersamaan
-menghasilkan 50 nomor unik (tanpa duplikat).
+Total: **57 test lulus**, termasuk uji 50 penerbitan faktur bersamaan
+menghasilkan 50 nomor unik (tanpa duplikat) dan uji API end-to-end.
+
+## Endpoint API yang tersedia
+
+| Metode | Rute | Izin | Keterangan |
+|--------|------|------|------------|
+| POST | `/api/auth/login` | — | Masuk, mengembalikan token CSRF |
+| POST | `/api/auth/logout` | login | Keluar |
+| GET | `/api/me` | login | Profil & izin pengguna |
+| POST | `/api/invoices/draft` | `invoice.draft` | Buat draf faktur (hitung di server) |
+| POST | `/api/invoices/issue` | `invoice.issue` | Terbitkan faktur (dapat nomor) |
+| GET | `/api/health` | — | Cek kesehatan |
+
+Metode yang mengubah data wajib menyertakan header `x-csrf-token`.
+
+## Menjalankan server (produksi)
+
+```bash
+npm i pg                       # driver PostgreSQL (dependensi produksi)
+export DATABASE_URL=postgres://user:pass@host:5432/metha
+export SESSION_SECRET=rahasia-panjang-minimal-16-karakter
+npm run build && npm start
+```
 
 ## Angka spesifikasi yang sudah dibuktikan lewat test
 
